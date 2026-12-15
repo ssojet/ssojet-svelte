@@ -1,0 +1,91 @@
+{
+  "name": "@ssojet/svelte",
+  "version": "0.0.0",
+  "description": "Svelte 5 components and runes for SSOJet: add enterprise SSO login to a Svelte or SvelteKit app in minutes.",
+  "keywords": [
+    "svelte",
+    "sveltekit",
+    "runes",
+    "sso",
+    "saml",
+    "oidc",
+    "openid-connect",
+    "authentication",
+    "enterprise-sso",
+    "ssojet"
+  ],
+  "homepage": "https://github.com/ssojet/ssojet-svelte#readme",
+  "bugs": {
+    "url": "https://github.com/ssojet/ssojet-svelte/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ssojet/ssojet-svelte.git"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "SSOJet",
+    "url": "https://ssojet.com"
+  },
+  "type": "module",
+  "svelte": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.24.0",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "svelte-package --input src/lib --output dist && node scripts/emit-node16-types.mjs",
+    "test": "vitest run",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "check:package": "publint && attw --pack . --profile esm-only",
+    "check:consumer": "node scripts/check-consumer.mjs",
+    "check:size": "node scripts/check-size.mjs",
+    "check:no-server": "node scripts/check-no-server.mjs"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@biomejs/biome": "2.6.10",
+    "@ssojet/hono": "0.2.0",
+    "@sveltejs/package": "^3.0.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/svelte": "^5.4.2",
+    "@types/node": "^22.20.8",
+    "hono": "^4.13.27",
+    "jose": "^6.3.1",
+    "jsdom": "^26.1.0",
+    "publint": "0.3.25",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.3",
+    "vitest": "^4.1.12"
+  }
+}
