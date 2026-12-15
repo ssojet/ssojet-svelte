@@ -87,7 +87,7 @@ export const auth = createSSOJet() // same options as <SSOJetProvider>
 <!-- src/routes/+layout.svelte -->
 <script>
   import { SSOJetProvider } from '@ssojet/svelte'
-  import { auth } from '$lib/auth'
+  import { auth } from '../lib/auth'
   let { children } = $props()
 </script>
 
@@ -98,7 +98,7 @@ export const auth = createSSOJet() // same options as <SSOJetProvider>
 // src/routes/(app)/+layout.ts: every page in the (app) group needs a signed-in user
 import { error } from '@sveltejs/kit'
 import { requireAuth } from '@ssojet/svelte'
-import { auth } from '$lib/auth'
+import { auth } from '../../lib/auth'
 import type { LayoutLoad } from './$types'
 
 export const ssr = false // only the browser has the session cookie
@@ -107,6 +107,10 @@ export const load: LayoutLoad = async ({ url }) => {
   if (!(await requireAuth(auth, { returnTo: url }))) error(401, 'Sign in required')
 }
 ```
+
+The imports are relative so the same files work on SvelteKit 2 and 3. To use
+the alias instead: SvelteKit 2 takes `$lib/auth`; SvelteKit 3 removed `$lib`
+and uses `#lib`, with the file extension (`#lib/auth.js`).
 
 A signed-out visitor is sent to login and comes back to the page they asked
 for. Pages that need no guard can keep server-side rendering: there the state
