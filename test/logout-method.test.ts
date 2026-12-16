@@ -174,17 +174,44 @@ describe('per-call method', () => {
   })
 })
 
-describe('invalid methods fail loudly', () => {
+describe('an invalid logoutMethod option fails loudly', () => {
   it('in the options', () => {
     expect(() => createSSOJet({ logoutMethod: 'POST' as never })).toThrow(SSOJetSvelteError)
   })
+})
 
-  it('per call, without navigating', () => {
+describe('backward compatibility: unknown per-call methods are ignored, as before', () => {
+  it('logout({ method }) with another value navigates like a plain logout()', () => {
     const onRedirect = vi.fn()
-    expect(() => createSSOJet({ onRedirect }).logout({ method: 'delete' as never })).toThrow(
-      /logoutMethod must be/,
-    )
-    expect(onRedirect).not.toHaveBeenCalled()
+    const auth = createSSOJet({ onRedirect })
+    for (const method of ['POST', 'delete', '', null, 1]) {
+      auth.logout({ method: method as never, returnTo: '/bye' })
+    }
+    expect(onRedirect.mock.calls).toEqual(Array(5).fill(['/auth/logout?returnTo=%2Fbye']))
     expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('<SignOutButton method> with another value is still a <button> attribute', async () => {
+    const { root, onRedirect } = signOut({
+      returnTo: '/bye',
+      method: 'POST' as never,
+      class: 'btn',
+    })
+    expect(root.innerHTML).toBe(
+      '<!----><button method="POST" class="btn" type="button">Log out<!----></button><!---->',
+    )
+    await fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    expect(onRedirect.mock.calls).toEqual([['/auth/logout?returnTo=%2Fbye']])
+    expect(submit).not.toHaveBeenCalled()
+  })
+})
+
+describe('unknown per-call methods with a post instance', () => {
+  it('fall back to post', async () => {
+    createSSOJet({ logoutMethod: 'post' }).logout({ method: 'GET' as never })
+    expect(submit).toHaveBeenCalledTimes(1)
+    signOut({ method: 'x' as never }, { logoutMethod: 'post' })
+    await fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    expect(submit).toHaveBeenCalledTimes(2)
   })
 })
