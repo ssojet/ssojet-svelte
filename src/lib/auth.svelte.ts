@@ -8,7 +8,15 @@ import type {
   SSOJetOptions,
   SSOJetUser,
 } from './types.js'
-import { buildUrl, currentPath, normalizeBaseUrl, safeReturnTo } from './url.js'
+import {
+  buildUrl,
+  checkLogoutMethod,
+  currentPath,
+  type LogoutMethod,
+  normalizeBaseUrl,
+  postLogout,
+  safeReturnTo,
+} from './url.js'
 
 const FOCUS_THROTTLE_MS = 5_000
 /** setTimeout overflows past ~24.8 days; re-check at least daily anyway. */
@@ -32,6 +40,8 @@ function inBrowser(): boolean {
 export class SSOJetAuth implements AuthState {
   /** The validated backend base URL. */
   readonly baseUrl: string
+  /** The `logoutMethod` option: how `logout()` reaches the backend by default. */
+  readonly logoutMethod: LogoutMethod
 
   readonly #options: SSOJetOptions
   readonly #refetchOnWindowFocus: boolean
@@ -48,6 +58,7 @@ export class SSOJetAuth implements AuthState {
     // A bad baseUrl is a programming error: fail loudly at creation rather
     // than navigate the window somewhere unexpected later.
     this.baseUrl = normalizeBaseUrl(options.baseUrl)
+    this.logoutMethod = checkLogoutMethod(options.logoutMethod ?? 'get')
     this.#refetchOnWindowFocus = options.refetchOnWindowFocus !== false
     // `fetch` and `onRedirect` are read on each use, so a getter (or a
     // component's props object) can change them later.
@@ -167,14 +178,16 @@ export class SSOJetAuth implements AuthState {
   }
 
   /**
-   * Send the browser to the backend's logout route. State is left as it is:
-   * the navigation ends the session and leaves the page, and clearing the user
+   * Send the browser to the backend's logout route: a navigation, or with
+   * `logoutMethod: 'post'` a form submission (nothing on the server). State is
+   * left as it is: the navigation ends the session and leaves the page, and clearing the user
    * first would make `<ProtectedRoute>` start a login that overrides this logout.
    */
   logout = (options: LogoutOptions = {}): void => {
-    this.#navigate(
-      buildUrl(this.baseUrl, '/auth/logout', { returnTo: safeReturnTo(options.returnTo, '/') }),
-    )
+    const returnTo = safeReturnTo(options.returnTo, '/')
+    if (checkLogoutMethod(options.method ?? this.logoutMethod) === 'get') {
+      this.#navigate(buildUrl(this.baseUrl, '/auth/logout', { returnTo }))
+    } else postLogout(this.baseUrl, returnTo)
   }
 
   #navigate(url: string): void {
