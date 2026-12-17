@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte'
 import type { HTMLButtonAttributes } from 'svelte/elements'
 import type { SSOJetSvelteError } from './errors.js'
+import type { LogoutMethod } from './url.js'
 
 /** The signed-in user, as returned by `GET /auth/session`. */
 export interface SSOJetUser {
@@ -33,6 +34,8 @@ export interface LoginOptions {
 export interface LogoutOptions {
   /** Same-origin path to land on after logout. Defaults to `/`. */
   returnTo?: string
+  /** Overrides the `logoutMethod` option for this call. */
+  method?: LogoutMethod
 }
 
 /** Options for `createSSOJet()`, also accepted as `<SSOJetProvider>` props. */
@@ -48,8 +51,17 @@ export interface SSOJetOptions {
   /**
    * How to send the browser to login/logout. Defaults to
    * `window.location.assign`. Override for tests or a custom navigation.
+   * Not used by a `'post'` logout, which submits a form instead.
    */
   onRedirect?: (url: string) => void
+  /**
+   * How `logout()` and `<SignOutButton>` reach `/auth/logout`. Default
+   * `'get'`, which works with every backend adapter. `'post'` is safe against
+   * cross-site logout and needs a backend adapter that accepts
+   * `POST /auth/logout`. The default becomes `'post'` in the next major
+   * version. Read once, at creation.
+   */
+  logoutMethod?: LogoutMethod
   /** The `fetch` to use. Defaults to the global `fetch`. */
   fetch?: typeof fetch
 }
@@ -69,7 +81,10 @@ export interface AuthState {
   readonly error: SSOJetSvelteError | null
   /** Navigate the browser to the backend's login route. */
   login: (options?: LoginOptions) => void
-  /** Navigate the browser to the backend's logout route. */
+  /**
+   * Send the browser to the backend's logout route: a navigation, or with
+   * `logoutMethod: 'post'` a form submission.
+   */
   logout: (options?: LogoutOptions) => void
   /** Ask the backend again who is signed in. Concurrent calls share one request. */
   refresh: () => Promise<void>

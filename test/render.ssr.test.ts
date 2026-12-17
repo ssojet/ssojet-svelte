@@ -5,6 +5,7 @@ import * as sdk from '../src/lib/index.js'
 import Buttons from './fixtures/Buttons.svelte'
 import Protected from './fixtures/Protected.svelte'
 import Signed from './fixtures/Signed.svelte'
+import SignOut from './fixtures/SignOut.svelte'
 import WithContext from './fixtures/WithContext.svelte'
 import WithProvider from './fixtures/WithProvider.svelte'
 import { jsonResponse, mockFetch, SIGNED_IN } from './helpers.js'
@@ -41,6 +42,23 @@ describe('server-side rendering', () => {
     const auth = sdk.createSSOJet({})
     expect(() => auth.login()).not.toThrow()
     expect(() => auth.logout()).not.toThrow()
+  })
+
+  it("a 'post' logout() does nothing on the server, and does not navigate instead", () => {
+    const onRedirect = vi.fn()
+    const auth = sdk.createSSOJet({ onRedirect, logoutMethod: 'post' })
+    expect(() => auth.logout()).not.toThrow()
+    expect(() => sdk.createSSOJet({ onRedirect }).logout({ method: 'post' })).not.toThrow()
+    expect(onRedirect).not.toHaveBeenCalled()
+  })
+
+  it('<SignOutButton> server-renders the same markup in both modes', () => {
+    const html = (options: { logoutMethod?: 'get' | 'post' }) =>
+      render(SignOut, { props: { options, props: { returnTo: '/bye', class: 'btn' } } }).body
+    const before =
+      '<!--[--><div data-testid="root"><button class="btn" type="button"><!--[-1-->Log out<!--]--></button><!----><!----></div><!--]-->'
+    expect(html({})).toBe(before)
+    expect(html({ logoutMethod: 'post' })).toBe(before)
   })
 
   it('renders the provider as "loading", without fetching', () => {

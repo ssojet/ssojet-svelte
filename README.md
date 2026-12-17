@@ -147,10 +147,11 @@ rendering: it touches no browser API until it is started.
 |---|---|---|
 | `baseUrl` | `""` | Where the backend lives: `""` for the same origin, a path prefix (`/api`), or an absolute `http(s)` URL. Anything else (`javascript:`, `//host`) is refused with `invalid_config`. |
 | `refetchOnWindowFocus` | `true` | Re-check the session when the tab regains focus (at most every 5 s). |
-| `onRedirect` | `window.location.assign` | How to send the browser to login and logout. |
+| `onRedirect` | `window.location.assign` | How to send the browser to login and logout. Not used by a `'post'` logout. |
+| `logoutMethod` | `'get'` | `'post'` to log out with a form POST. See [Logging out with POST](#logging-out-with-post). |
 | `fetch` | global `fetch` | The `fetch` used for `/auth/session`. |
 
-`baseUrl` and `refetchOnWindowFocus` are read once. `fetch` and `onRedirect`
+`baseUrl`, `refetchOnWindowFocus` and `logoutMethod` are read once. `fetch` and `onRedirect`
 are read on each use.
 
 The returned object:
@@ -162,17 +163,19 @@ The returned object:
 | `isLoading` | `true` until the first check finishes, and always during SSR. Later checks do not set it, so the UI does not flicker. |
 | `error` | The last check's `SSOJetSvelteError`, or `null` |
 | `login(options?)` | Navigates to `/auth/login`. Options: `returnTo`, `connectionId`, `loginHint`, `params` |
-| `logout(options?)` | Navigates to `/auth/logout`. Options: `returnTo` |
+| `logout(options?)` | Navigates to `/auth/logout`, or POSTs to it with `logoutMethod: 'post'`. Options: `returnTo`, `method` (`'get'` or `'post'`, for this call) |
 | `refresh()` | Checks the session again. Concurrent calls share one request. |
 | `whenReady()` | Resolves once the first check is done, starting it if needed |
 | `start()` | Starts checking (first check, focus and expiry re-checks); returns `stop`. `<SSOJetProvider>` calls it for you. |
 | `baseUrl` | The validated base URL |
+| `logoutMethod` | The `logoutMethod` option |
 
 Read fields through the object (`auth.user`): destructuring copies the
 current value and loses reactivity. The methods are bound, so
 `const { login } = auth` is fine.
 
-`login` and `logout` navigate the browser; they do not fetch. `returnTo` must
+`login` and `logout` navigate the browser (a `'post'` logout by submitting a
+form); they do not fetch. `returnTo` must
 be a same-origin path such as `/dashboard`; anything else becomes the current
 page (login) or `/` (logout), so it cannot be used for an open redirect.
 
@@ -218,7 +221,8 @@ call it while the root component initialises.
 
 `SignedIn` and `SignedOut` render nothing until the first check finishes.
 The buttons accept every `<button>` attribute (`class`, `disabled`, ...); they
-are always `type="button"`.
+are always `type="button"`. `<SignOutButton>` also takes `returnTo` and
+`method` (`'get'` or `'post'`, overriding `logoutMethod`).
 
 `<ProtectedRoute>` renders its children for a signed-in user and sends a
 signed-out user to login, returning them to the same page. It shows `fallback`
@@ -258,6 +262,49 @@ It waits for the first session check, then:
 
 `isLoginLoopDetected()` is `true` for 30 seconds after an automatic login, so
 a page can explain why login is not sticking instead of showing nothing.
+
+### Logging out with POST
+
+By default `logout()` and `<SignOutButton>` navigate to `GET /auth/logout`,
+as in every earlier release. Any page on another site can do the same with a
+link or an image, and so log your users out. With `logoutMethod: 'post'`,
+`logout()` submits a hidden form to `POST /auth/logout` instead.
+
+A form POST is a top-level navigation, so the browser still follows the
+backend's redirect, and it sends the `Origin` and `Sec-Fetch-Site` headers the
+backend uses to refuse cross-site requests. `returnTo` is sent as a form field
+and checked the same way.
+
+```ts
+const auth = createSSOJet({ logoutMethod: 'post' })
+auth.logout({ returnTo: '/bye' })   // POST
+auth.logout({ method: 'get' })      // this call only: GET
+```
+
+A per-call `method` (or `<SignOutButton method>`) other than `'get'` or `'post'` is ignored, as in earlier
+releases, and the `logoutMethod` option applies. A `<SignOutButton method>` with another value is rendered as a plain attribute, as before. Only an invalid `logoutMethod`
+option throws `invalid_config`.
+
+Use `'post'` once your backend adapter accepts `POST /auth/logout`
+(`@ssojet/express`, `@ssojet/fastify`, `@ssojet/hono`, `@ssojet/nestjs` or
+`@ssojet/nextjs`; see its changelog). Against an older adapter a POST fails,
+so upgrade the backend first. `'get'` stays the default for now; **the next
+major version makes `'post'` the default.**
+
+`<SignOutButton>` renders the same `<button type="button">` in both modes and
+submits the form when clicked, so it needs JavaScript, as it does with GET. To
+log out without JavaScript (a SvelteKit page before hydration, say), write the
+form yourself:
+
+```svelte
+<form method="post" action="/auth/logout">
+  <input type="hidden" name="returnTo" value="/" />
+  <button type="submit">Log out</button>
+</form>
+```
+
+A `'post'` `logout()` needs a document: on the server it does nothing, and it
+does not call `onRedirect`.
 
 ## Sign a user in through one customer's identity provider
 
