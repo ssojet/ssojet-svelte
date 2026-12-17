@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/ssojet/ssojet-svelte/compare/svelte-v0.1.1...svelte-v0.2.0) (2026-12-17)
+
+
+### Features
+
+* opt-in POST logout with logoutMethod ([#5](https://github.com/ssojet/ssojet-svelte/issues/5)) ([5f04d9c](https://github.com/ssojet/ssojet-svelte/commit/5f04d9c6902cef953852faa838dad305ca18f168))
+
 ## [0.1.1](https://github.com/ssojet/ssojet-svelte/compare/svelte-v0.1.0...svelte-v0.1.1) (2026-12-15)
 
 

@@ -1,6 +1,6 @@
 {
   "name": "@ssojet/svelte",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Svelte 5 components and runes for SSOJet: add enterprise SSO login to a Svelte or SvelteKit app in minutes.",
   "keywords": [
     "svelte",
